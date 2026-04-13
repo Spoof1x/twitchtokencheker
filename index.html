@@ -33,16 +33,9 @@
     function getToken() {
       return tokenData.token;
     }
-    function getRefreshToken() {
-      return tokenData.refreshToken;
-    }
     function getClientId() {
       return tokenData.clientId;
     }
-    function getClientSecret() {
-      return tokenData.clientSecret;
-    }
-
     function setToken(token, refreshToken = null, expiresIn = null, clientId = null, clientSecret = null) {
       tokenData.token = token;
       if (refreshToken) tokenData.refreshToken = refreshToken;
@@ -72,7 +65,6 @@
             const now = Date.now();
             const expired = (now - tokenData.obtainmentTimestamp) / 1000 > (tokenData.expiresIn - 60);
             if (expired) {
-              console.log('Access token истек или скоро истечет. Требуется обновление.');
               return null;
             }
           }
@@ -133,20 +125,9 @@
       }
     }
 
-    function canSendMessage(scopes) {
-      if (!scopes || !Array.isArray(scopes)) return false;
-      const allowedScopes = ['user:write:chat', 'user:bot', 'channel:bot'];
-      return scopes.some(scope => allowedScopes.includes(scope));
-    }
-
     function canManageChannel(scopes) {
       if (!scopes || !Array.isArray(scopes)) return false;
       return scopes.includes('channel:manage:broadcast');
-    }
-
-    function canManageRedemptions(scopes) {
-      if (!scopes || !Array.isArray(scopes)) return false;
-      return scopes.includes('channel:manage:redemptions');
     }
 
     async function getBroadcasterId(channelName, token, clientId) {
@@ -748,58 +729,6 @@
 
       return true;
     }
-    async function uploadImage(file) {
-      const formData = new FormData();
-      formData.append('image', file);
-
-      const resp = await fetch('/upload_image', {
-        method: 'POST',
-        body: formData
-      });
-
-      if (!resp.ok) {
-        const errorData = await resp.json().catch(() => null);
-        console.error('Ошибка загрузки:', errorData);
-        throw new Error(`Не удалось загрузить изображение: ${resp.status} ${resp.statusText}`);
-      }
-
-      const data = await resp.json();
-      if (!data.success) {
-        throw new Error('Ошибка загрузки: ' + (data.error || 'Неизвестная ошибка'));
-      }
-
-      return data.url;
-    }
-    async function updateUserAvatar(imageUrl, token, clientId) {
-      console.log('Обновление аватара:', imageUrl);
-      
-      const resp = await fetch('https://api.twitch.tv/helix/users', {
-        method: 'PUT',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Client-Id': clientId,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          profile_image_url: imageUrl
-        })
-      });
-
-      const responseText = await resp.text();
-      console.log('Ответ от Twitch API:', responseText);
-
-      if (!resp.ok) {
-        throw new Error(`Не удалось обновить аватар: ${resp.status} ${resp.statusText}\n${responseText}`);
-      }
-
-      try {
-        const data = JSON.parse(responseText);
-        return data;
-      } catch (e) {
-        console.error('Ошибка парсинга ответа:', e);
-        throw new Error('Неверный формат ответа от сервера');
-      }
-    }
     async function renderUserGeneral() {
       const token = getToken();
       const userId = getUserId();
@@ -1147,7 +1076,6 @@
         };
 
         socket.onmessage = (event) => {
-          console.log(event.data);
           if (event.data.startsWith('PING')) {
             socket.send('PONG :tmi.twitch.tv');
             return;
@@ -2144,7 +2072,6 @@
     }
 
     function renderCurrentTab() {
-      console.log(currentTab);
       switch (currentTab) {
         case 'token': renderTokenForm(); break;
         case 'scopes': renderScopes(); break;
@@ -2175,33 +2102,6 @@
       renderCurrentTab();
     }
     initialize();
-
-    function renderNavMenu() {
-      const token = getToken();
-      const userId = getUserId();
-      const clientId = getClientId();
-      
-      if (!token || !userId || !clientId) {
-        navMenu.innerHTML = `
-          <div class="nav-item">
-            <a href="#" class="nav-link" onclick="showTab('token')">Токен</a>
-          </div>
-        `;
-        return;
-      }
-
-      navMenu.innerHTML = `
-        <div class="nav-item">
-          <a href="#" class="nav-link" onclick="showTab('token')">Токен</a>
-        </div>
-        <div class="nav-item">
-          <a href="#" class="nav-link" onclick="showTab('channel')">КАНАЛ</a>
-        </div>
-        <div class="nav-item">
-          <a href="#" class="nav-link" onclick="showTab('chat')">ЧАТ</a>
-        </div>
-      `;
-    }
 
     async function renderChannelRewards() {
       contentArea.innerHTML = `

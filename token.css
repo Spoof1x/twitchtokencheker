@@ -459,7 +459,7 @@ select option {
   box-shadow: 0 3px 10px rgba(0,0,0,0.3);
 }
 .create-reward-item {
-  background-color: #28a745; /* Green color for distinction */
+  background-color: #28a745;
   border: 1px dashed #218838;
   color: white;
   display: flex;
